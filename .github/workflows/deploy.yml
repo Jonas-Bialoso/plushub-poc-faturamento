@@ -1,0 +1,69 @@
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação por vez; a fila não cancela a que já está em andamento.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # O Pages serve em /<repositório>/, então o base do Vite tem de casar com o nome.
+      - name: Build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      # Rede de segurança: nenhum dado real do cliente pode ser publicado. Os exemplos
+      # são sintéticos e pequenos; um export verdadeiro tem megabytes.
+      - name: Conferir que só massa sintética foi publicada
+        run: |
+          esperados="E1-contratos.xls E1-contratos-sem-cnpj.xls E2-inventario.xlsx E2-inventario-iccid-danificado.xlsx E3-cancelamentos.xlsx E5-1nce.csv E6-conferencia.xls E6-conferencia-mes-errado.xls"
+          for f in dist/exemplos/*; do
+            nome=$(basename "$f")
+            case " $esperados " in
+              *" $nome "*) ;;
+              *) echo "::error::Arquivo inesperado em dist/exemplos: $nome"; exit 1 ;;
+            esac
+            tamanho=$(stat -c%s "$f")
+            if [ "$tamanho" -gt 1000000 ]; then
+              echo "::error::$nome tem $tamanho bytes — grande demais para massa sintética."
+              exit 1
+            fi
+          done
+          echo "OK: $(ls dist/exemplos | wc -l) arquivos de exemplo, todos sintéticos."
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

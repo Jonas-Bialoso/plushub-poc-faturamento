@@ -1,0 +1,28 @@
+node_modules
+dist
+dist-ssr
+*.local
+
+# 🔴 Dado real do cliente NUNCA entra neste repositório — ele é público.
+# Os arquivos de amostra da Plus têm CNPJ, razão social, endereço, 212 mil ICCIDs e
+# MSISDNs, além de nomes de contato. O que vai para `public/exemplos/` é massa sintética
+# gerada por `scripts/gera-exemplos.mjs`.
+dados-reais/
+dados-para-testar/
+public/__*
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs
+logs
+*.log
+npm-debug.log*
